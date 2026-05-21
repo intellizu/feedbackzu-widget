@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Feedbackzu widget — demo</title>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,-apple-system,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.5}
+    header{padding:48px 24px 24px;text-align:center}
+    h1{margin:0 0 8px;font-size:28px;letter-spacing:-.02em}
+    p.lead{margin:0;color:#64748b}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:1100px;margin:32px auto;padding:0 24px}
+    .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px}
+    .card h3{margin:0 0 8px;font-size:15px}
+    pre{margin:0;padding:12px;background:#0f172a;color:#e2e8f0;border-radius:8px;font-size:11.5px;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+    button.try{margin-top:12px;width:100%;padding:8px 12px;border:1.5px solid #6C3AED;background:#fff;color:#6C3AED;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+    button.try:hover{background:#f5f3ff}
+    .note{max-width:780px;margin:8px auto 64px;padding:16px 24px;color:#64748b;font-size:14px;text-align:center}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Feedbackzu widget — demo</h1>
+    <p class="lead">Loads <code>./widget.js</code> directly. Reload with different attributes to compare.</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Default (light, bottom-right)</h3>
+<pre>&lt;script src="widget.js"
+  data-project-id="demo"&gt;&lt;/script&gt;</pre>
+      <button class="try" onclick="reload({})">Try this →</button>
+    </div>
+    <div class="card">
+      <h3>Dark theme, bottom-left</h3>
+<pre>&lt;script src="widget.js"
+  data-project-id="demo"
+  data-theme="dark"
+  data-position="bl"&gt;&lt;/script&gt;</pre>
+      <button class="try" onclick="reload({theme:'dark',position:'bl'})">Try this →</button>
+    </div>
+    <div class="card">
+      <h3>Auto theme, top-right, teal accent</h3>
+<pre>&lt;script src="widget.js"
+  data-project-id="demo"
+  data-theme="auto"
+  data-position="tr"
+  data-accent="#14b8a6"&gt;&lt;/script&gt;</pre>
+      <button class="try" onclick="reload({theme:'auto',position:'tr',accent:'#14b8a6'})">Try this →</button>
+    </div>
+    <div class="card">
+      <h3>Top-left, magenta accent</h3>
+<pre>&lt;script src="widget.js"
+  data-project-id="demo"
+  data-position="tl"
+  data-accent="#ec4899"&gt;&lt;/script&gt;</pre>
+      <button class="try" onclick="reload({position:'tl',accent:'#ec4899'})">Try this →</button>
+    </div>
+  </div>
+
+  <p class="note">Tip: open the browser console and run <code>Feedbackzu.open()</code>.</p>
+
+  <script>
+    function reload(opts){
+      var params = new URLSearchParams();
+      if (opts.position) params.set('position', opts.position);
+      if (opts.theme)    params.set('theme',    opts.theme);
+      if (opts.accent)   params.set('accent',   opts.accent);
+      location.search = params.toString();
+    }
+    var u = new URLSearchParams(location.search);
+    var s = document.createElement('script');
+    s.src = 'widget.js';
+    s.setAttribute('data-project-id', 'demo');
+    if (u.get('position')) s.setAttribute('data-position', u.get('position'));
+    if (u.get('theme'))    s.setAttribute('data-theme',    u.get('theme'));
+    if (u.get('accent'))   s.setAttribute('data-accent',   u.get('accent'));
+    s.setAttribute('data-base-url', 'https://feedbackzu.com');
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>
