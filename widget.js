@@ -15,7 +15,7 @@
 (function () {
   'use strict';
 
-  var API_ENDPOINT = 'https://api.feedbackzu.com/v1/feedback';
+  var API_ENDPOINT = 'https://api.feedbackzu.com/widget/submit';
 
   /* ── Resolve the embedding <script> tag and read config ─────── */
   var scriptTag = document.currentScript || (function () {
@@ -391,14 +391,23 @@
 
   function submitFeedback() {
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
+    var message = ((document.getElementById('fzu-message') || {}).value || '').trim();
+    var email   = ((document.getElementById('fzu-email')   || {}).value || '').trim();
+    // The widget collects rating + type + free-text; the API stores a feedback
+    // item (title + description). Use the message as the title (first line,
+    // trimmed) and capture rating/type/page in the description so nothing is lost.
+    var typeLabel = selectedType ? selectedType.charAt(0).toUpperCase() + selectedType.slice(1) : 'Feedback';
+    var title = (message.split('\n')[0] || '').slice(0, 100);
+    if (!title) { title = typeLabel + (selectedRating ? ' — ' + selectedRating + '/5' : ''); }
+    var meta = [];
+    if (selectedRating) meta.push('Rating: ' + selectedRating + '/5');
+    if (selectedType)   meta.push('Type: ' + selectedType);
+    meta.push('Page: ' + window.location.href);
     var payload = {
-      projectId: config.projectId,
-      rating:    selectedRating || null,
-      type:      selectedType,
-      message:   (document.getElementById('fzu-message') || {}).value || '',
-      email:     (document.getElementById('fzu-email')   || {}).value || '',
-      url:       window.location.href,
-      userAgent: navigator.userAgent
+      workspace_id: config.projectId,
+      title:        title,
+      description:  (message ? message + '\n\n' : '') + meta.join('\n'),
+      author_email: email || undefined
     };
     var done = function () { showState('success'); };
     if (!config.projectId) { setTimeout(done, 400); return; }
