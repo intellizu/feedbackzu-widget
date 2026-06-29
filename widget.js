@@ -15,7 +15,7 @@
 (function () {
   'use strict';
 
-  var API_ENDPOINT = 'https://api.feedbackzu.com/widget/submit';
+  var API_ENDPOINT = 'https://api.feedbackzu.com/api/widget/submit';
 
   /* ── Resolve the embedding <script> tag and read config ─────── */
   var scriptTag = document.currentScript || (function () {
