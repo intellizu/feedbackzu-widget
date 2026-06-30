@@ -1,16 +1,15 @@
 /*!
- * Feedbackzu widget v0.1.0
+ * Feedbackzu widget v0.3.0
  * MIT License — https://github.com/intellizu/feedbackzu-widget
  *
- * Embed: <script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.1.0/widget.js"
+ * Embed: <script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.3.0/widget.js"
  *                data-project-id="YOUR_ID"
  *                data-position="br"        (br | bl | tr | tl)
  *                data-theme="light"        (light | dark | auto)
  *                data-accent="#6C3AED"     (any CSS color)
  *        ></script>
  *
- * Canonical source: intellizu/feedbackzu-widget (apps/widget/widget.js in the
- * feedbackzu monorepo). Consumers load this via the CDN URL above.
+ * Consumers load this via the version-pinned CDN URL above.
  */
 (function () {
   'use strict';
@@ -393,21 +392,15 @@
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
     var message = ((document.getElementById('fzu-message') || {}).value || '').trim();
     var email   = ((document.getElementById('fzu-email')   || {}).value || '').trim();
-    // The widget collects rating + type + free-text; the API stores a feedback
-    // item (title + description). Use the message as the title (first line,
-    // trimmed) and capture rating/type/page in the description so nothing is lost.
-    var typeLabel = selectedType ? selectedType.charAt(0).toUpperCase() + selectedType.slice(1) : 'Feedback';
-    var title = (message.split('\n')[0] || '').slice(0, 100);
-    if (!title) { title = typeLabel + (selectedRating ? ' — ' + selectedRating + '/5' : ''); }
-    var meta = [];
-    if (selectedRating) meta.push('Rating: ' + selectedRating + '/5');
-    if (selectedType)   meta.push('Type: ' + selectedType);
-    meta.push('Page: ' + window.location.href);
+    // Send structured fields. A star rating is a satisfaction signal; a written
+    // message becomes a feedback item. The backend classifies and stores each.
     var payload = {
       workspace_id: config.projectId,
-      title:        title,
-      description:  (message ? message + '\n\n' : '') + meta.join('\n'),
-      author_email: email || undefined
+      rating:       selectedRating || undefined,
+      type:         selectedType || undefined,
+      message:      message || undefined,
+      author_email: email || undefined,
+      url:          window.location.href
     };
     var done = function () { showState('success'); };
     if (!config.projectId) { setTimeout(done, 400); return; }
