@@ -1,0 +1,44 @@
+{
+  "name": "@feedbackzu/widget",
+  "version": "0.5.0",
+  "description": "Embeddable feedback widget for Feedbackzu — a single script tag, no build step, no dependencies.",
+  "main": "widget.js",
+  "module": "widget.js",
+  "unpkg": "widget.js",
+  "files": [
+    "widget.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "widget.js"
+  ],
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.9"
+  },
+  "license": "MIT",
+  "author": "Feedbackzu",
+  "homepage": "https://feedbackzu.com/docs/widget",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/intellizu/feedbackzu-widget.git"
+  },
+  "bugs": {
+    "url": "https://github.com/intellizu/feedbackzu-widget/issues"
+  },
+  "keywords": [
+    "feedback",
+    "widget",
+    "embeddable",
+    "customer-feedback",
+    "feature-requests",
+    "changelog"
+  ],
+  "engines": {
+    "node": ">=14"
+  }
+}

@@ -7,27 +7,90 @@ monorepo (`apps/website`, `apps/app`, `apps/portal`) and third-party customer
 sites all load this file via the public CDN URL — they should never edit a
 local copy.
 
+## Status
+
+`widget.js` is at **v0.5.0** in this repo (Shadow DOM isolation, strict CSP
+without inline `style` attributes, `DOMContentLoaded` safety for `<head>`
+`async` embeds, `Feedbackzu.destroy()`, query-string stripping by default, and
+server-driven workspace branding / changelog / email requirements). Remember to
+tag and push `v0.5.0` to `intellizu/feedbackzu-widget` (see
+[Releases](#releases)) so jsDelivr resolves the `@v0.5.0` CDN URL below.
+
 ## Embedding
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.1.0/widget.js"
+<script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.0/widget.js"
         data-project-id="YOUR_PROJECT_ID"
         data-position="br"
         data-theme="light"
-        data-accent="#6C3AED"></script>
+        data-accent="#6C3AED"
+        async></script>
 ```
 
-| Attribute         | Default                  | Description                                                  |
-| ----------------- | ------------------------ | ------------------------------------------------------------ |
-| `data-project-id` | _(required)_             | The project ID from your Feedbackzu dashboard.               |
-| `data-position`   | `br`                     | Corner placement: `br`, `bl`, `tr`, `tl`.                    |
-| `data-theme`      | `light`                  | Color scheme: `light`, `dark`, `auto` (follows OS).          |
-| `data-accent`     | `#6C3AED`                | Any 3- or 6-digit hex color. Drives buttons + header.        |
-| `data-base-url`   | `https://feedbackzu.com` | Override for the marketing site (footer link, brand image).  |
+| Attribute            | Default                   | Description                                                          |
+| --------------------- | ------------------------- | --------------------------------------------------------------------- |
+| `data-project-id`     | _(required)_              | The project ID from your Feedbackzu dashboard.                        |
+| `data-position`       | `br`                      | Corner placement: `br`, `bl`, `tr`, `tl`.                              |
+| `data-theme`          | `light`                   | Color scheme: `light`, `dark`, `auto` (follows OS).                    |
+| `data-accent`         | `#6C3AED`                 | A strict 3- or 6-digit hex color (`#fff`, `#ffffff`) or a basic CSS color keyword. Anything else is rejected and falls back to the default — see [Accent color validation](#accent-color-validation). |
+| `data-base-url`       | `https://feedbackzu.com`  | Override for the marketing site (footer link, brand image). Must be empty, a relative `/` path, or `http:`/`https:`. |
+| `data-portal-slug`    | _(from workspace config)_ | Optional override for your portal's slug, used to fetch the in-widget changelog (see [In-widget changelog](#in-widget-changelog)). |
+| `data-csp-nonce`      | _(none)_                  | A per-request CSP nonce applied to the widget's `<style>` tag inside its Shadow DOM — see [Content Security Policy](#content-security-policy). |
+| `data-include-query`  | `false`                   | By default, query strings and hash fragments are stripped from `payload.url`. Set to `"true"` to include the full `window.location.href`. |
 
-The feedback API endpoint is fixed to `https://api.feedbackzu.com/v1/feedback`.
-The widget exposes a small `window.Feedbackzu` namespace with
-`open()`, `close()`, `reset()`, and the resolved `config`.
+The feedback API endpoint is `https://api.feedbackzu.com/widget/submit`. The
+widget exposes a small `window.Feedbackzu` namespace with `open()`,
+`close()`, `reset()`, `destroy()`, and the resolved `config`.
+
+## Accent color validation
+
+`data-accent` and the server-supplied `accent_color` (from the workspace's
+widget config) are both validated before being spliced into the widget's
+injected `<style>` block — only a strict 3- or 6-digit hex color
+(`/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/`) or a small allow-list of basic CSS
+color keywords is accepted. Anything else silently falls back to the built-in
+default (`#6C3AED`) instead of being trusted verbatim, closing a CSS-injection
+path if a workspace's stored `accent_color` is ever malformed or compromised.
+
+## In-widget changelog
+
+The widget shows a small "unread" badge on its trigger button when your
+workspace has published changelog entries the visitor hasn't seen yet
+(tracked via a per-workspace `fzu_last_seen_changelog_<slug>` `localStorage`
+timestamp, no account needed), and reveals a bell icon in the panel header only
+when entries are available, linking out to your portal's full changelog page.
+It reads from the existing public `GET /portal/{slug}/changelog` endpoint using
+either `data-portal-slug` or the `portal_slug` returned by
+`GET /widget/{id}/config` (skipping the request entirely if neither is present).
+If the request fails for any reason (portal disabled, network error), the
+widget fails open — no changelog surface, no error, no impact on the core
+feedback flow.
+
+## Accessibility
+
+The panel is `role="dialog" aria-modal="true"` and manages focus while
+open: opening the panel moves focus to its first focusable control, `Tab` /
+`Shift+Tab` are trapped inside it, `Escape` closes it, and closing it
+(by any method) returns focus to the trigger button.
+
+## Content Security Policy
+
+If your site uses a CSP, allow the widget to load its script and post
+feedback:
+
+```
+script-src   'self' https://cdn.jsdelivr.net;
+style-src    'self' 'unsafe-inline';
+connect-src  'self' https://api.feedbackzu.com;
+img-src      'self' https://feedbackzu.com data:;
+```
+
+`style-src 'unsafe-inline'` is required because the widget injects a
+`<style>` tag to scope its CSS to the embed. If your CSP can't allow
+`unsafe-inline`, set `data-csp-nonce` to your page's per-request nonce
+instead — the widget applies it to the injected `<style>` tag, so you can
+list only that nonce (`style-src 'nonce-<value>'`) rather than opening up
+inline styles site-wide.
 
 ## Local development
 
@@ -51,20 +114,34 @@ The widget is published via jsDelivr from tagged versions of this repo:
 https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v<MAJOR.MINOR.PATCH>/widget.js
 ```
 
-To cut a new release:
+To cut a new release (the next one pending is **v0.5.0** — see
+[Status](#status)):
 
 ```sh
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
 jsDelivr resolves the tag within ~minutes and serves it from a global edge
 cache. Customers' embed snippets pin to a specific version, so older tags
-keep working indefinitely.
+keep working indefinitely. After tagging, update the version pin in
+`apps/website/hugo.toml` (`widget_version` / `widget_cdn_url`) and this
+README's [Status](#status) and [Embedding](#embedding) sections together, so
+nothing in the repo points at an unpublished version.
 
 A future migration to `cdn.feedbackzu.com` (CNAME-fronted) is planned —
 that won't change the source-of-truth (this repo + tags), only the public
 URL customers paste.
+
+## npm package
+
+An `npm publish`-ready `package.json` lives alongside `widget.js` in this
+directory, versioned to match the source header. **No package has been
+published to npm yet** — this is publish-readiness, not an announcement of
+availability. A dedicated React/Vue wrapper component is not included; the
+published package would just be the same framework-agnostic `widget.js`,
+importable as a side-effect module (`import '@feedbackzu/widget'`) for
+bundler-based setups that would rather not add a raw `<script>` tag.
 
 ## License
 
