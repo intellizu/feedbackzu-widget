@@ -1,8 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { loadWidget, withConfig, DEFAULT_CONFIG, flush, jsonResponse } from './helpers.js'
+import {
+  loadWidget,
+  withConfig,
+  DEFAULT_CONFIG,
+  flush,
+  jsonResponse,
+  installConstructableStylesheets,
+} from './helpers.js'
 
 function styleText(shadow) {
-  return shadow.getElementById('fzu-widget-styles').textContent
+  const el = shadow.getElementById('fzu-widget-styles')
+  if (el) return el.textContent
+  return (shadow.adoptedStyleSheets || []).map((sheet) => sheet.cssText).join('')
 }
 
 describe('Shadow DOM isolation & strict CSP', () => {
@@ -26,6 +35,33 @@ describe('Shadow DOM isolation & strict CSP', () => {
       fetchImpl: withConfig(DEFAULT_CONFIG),
     })
     expect(shadow.getElementById('fzu-widget-styles').getAttribute('nonce')).toBe('abc123')
+  })
+
+  it('adopts a constructable stylesheet instead of a <style> element when supported', async () => {
+    const { document, shadow } = await loadWidget({
+      attrs: { 'data-csp-nonce': 'abc123' },
+      fetchImpl: withConfig(DEFAULT_CONFIG),
+      setup: (window) => installConstructableStylesheets(window),
+    })
+    // Nothing for CSP style-src to govern: no <style> element anywhere.
+    expect(shadow.querySelectorAll('style').length).toBe(0)
+    expect(document.querySelectorAll('style').length).toBe(0)
+    expect(shadow.adoptedStyleSheets.length).toBe(1)
+    expect(styleText(shadow)).toContain('--fzu-accent:#6366f1')
+    expect(shadow.getElementById('fzu-widget')).not.toBeNull()
+  })
+
+  it('falls back to a nonce-carrying <style> element when replaceSync throws', async () => {
+    const { shadow } = await loadWidget({
+      attrs: { 'data-csp-nonce': 'abc123' },
+      fetchImpl: withConfig(DEFAULT_CONFIG),
+      setup: (window) => installConstructableStylesheets(window, { failReplace: true }),
+    })
+    expect(shadow.adoptedStyleSheets.length).toBe(0)
+    const el = shadow.getElementById('fzu-widget-styles')
+    expect(el).not.toBeNull()
+    expect(el.getAttribute('nonce')).toBe('abc123')
+    expect(el.textContent).toContain('--fzu-accent:#6366f1')
   })
 
   it('emits zero inline style="..." attributes across all states for strict CSP', async () => {

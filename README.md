@@ -9,17 +9,20 @@ local copy.
 
 ## Status
 
-`widget.js` is at **v0.5.0** in this repo (Shadow DOM isolation, strict CSP
-without inline `style` attributes, `DOMContentLoaded` safety for `<head>`
+`widget.js` is at **v0.5.1** in this repo (Shadow DOM isolation, styles via a
+constructable stylesheet so a strict `style-src` needs no `'unsafe-inline'`,
+no inline `style` attributes, `DOMContentLoaded` safety for `<head>`
 `async` embeds, `Feedbackzu.destroy()`, query-string stripping by default, and
 server-driven workspace branding / changelog / email requirements). Remember to
-tag and push `v0.5.0` to `intellizu/feedbackzu-widget` (see
-[Releases](#releases)) so jsDelivr resolves the `@v0.5.0` CDN URL below.
+tag and push `v0.5.1` to `intellizu/feedbackzu-widget` (see
+[Releases](#releases)) so jsDelivr resolves the `@v0.5.1` CDN URL below.
 
 ## Embedding
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.0/widget.js"
+<script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.1/widget.js"
+        integrity="sha384-81P/7iFtgFQx9Dj4WnPvgZIjuBR0/kbhyiInVL2M/+M+G/UIaOxs6Bn3GWydC5HY"
+        crossorigin="anonymous"
         data-project-id="YOUR_PROJECT_ID"
         data-position="br"
         data-theme="light"
@@ -35,7 +38,7 @@ tag and push `v0.5.0` to `intellizu/feedbackzu-widget` (see
 | `data-accent`         | `#6C3AED`                 | A strict 3- or 6-digit hex color (`#fff`, `#ffffff`) or a basic CSS color keyword. Anything else is rejected and falls back to the default — see [Accent color validation](#accent-color-validation). |
 | `data-base-url`       | `https://feedbackzu.com`  | Override for the marketing site (footer link, brand image). Must be empty, a relative `/` path, or `http:`/`https:`. |
 | `data-portal-slug`    | _(from workspace config)_ | Optional override for your portal's slug, used to fetch the in-widget changelog (see [In-widget changelog](#in-widget-changelog)). |
-| `data-csp-nonce`      | _(none)_                  | A per-request CSP nonce applied to the widget's `<style>` tag inside its Shadow DOM — see [Content Security Policy](#content-security-policy). |
+| `data-csp-nonce`      | _(none)_                  | A per-request CSP nonce applied to the widget's fallback `<style>` tag (browsers without constructable stylesheets) — see [Content Security Policy](#content-security-policy). |
 | `data-include-query`  | `false`                   | By default, query strings and hash fragments are stripped from `payload.url`. Set to `"true"` to include the full `window.location.href`. |
 
 The feedback API endpoint is `https://api.feedbackzu.com/widget/submit`. The
@@ -80,17 +83,18 @@ feedback:
 
 ```
 script-src   'self' https://cdn.jsdelivr.net;
-style-src    'self' 'unsafe-inline';
 connect-src  'self' https://api.feedbackzu.com;
 img-src      'self' https://feedbackzu.com data:;
 ```
 
-`style-src 'unsafe-inline'` is required because the widget injects a
-`<style>` tag to scope its CSS to the embed. If your CSP can't allow
-`unsafe-inline`, set `data-csp-nonce` to your page's per-request nonce
-instead — the widget applies it to the injected `<style>` tag, so you can
-list only that nonce (`style-src 'nonce-<value>'`) rather than opening up
-inline styles site-wide.
+No `style-src` change is needed. The widget loads its CSS as a constructable
+stylesheet adopted by its Shadow Root, which CSP `style-src` does not govern,
+so it works under a strict `style-src 'self'` with no `'unsafe-inline'` and no
+nonce. Browsers without constructable stylesheets (Safari before 16.4) fall
+back to a `<style>` tag inside the Shadow Root. To cover those under a strict
+policy, set `data-csp-nonce` to your page's per-request nonce and allow it in
+`style-src` (`style-src 'self' 'nonce-<value>'`); otherwise they need
+`style-src 'unsafe-inline'`.
 
 ## Local development
 
@@ -114,12 +118,12 @@ The widget is published via jsDelivr from tagged versions of this repo:
 https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v<MAJOR.MINOR.PATCH>/widget.js
 ```
 
-To cut a new release (the next one pending is **v0.5.0** — see
+To cut a new release (the next one pending is **v0.5.1** — see
 [Status](#status)):
 
 ```sh
-git tag v0.5.0
-git push origin v0.5.0
+git tag v0.5.1
+git push origin v0.5.1
 ```
 
 jsDelivr resolves the tag within ~minutes and serves it from a global edge

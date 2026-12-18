@@ -1,8 +1,8 @@
 /*!
- * Feedbackzu widget v0.5.0
+ * Feedbackzu widget v0.5.1
  * MIT License — https://github.com/intellizu/feedbackzu-widget
  *
- * Embed: <script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.0/widget.js"
+ * Embed: <script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.1/widget.js"
  *                data-project-id="YOUR_ID"
  *                data-position="br"        (br | bl | tr | tl)
  *                data-theme="light"        (light | dark | auto)
@@ -462,18 +462,41 @@
       '@media(prefers-reduced-motion:reduce){#fzu-panel,#fzu-trigger,.fzu-panel__close,.fzu-type-btn,.fzu-textarea,.fzu-input,.fzu-submit,.fzu-success__btn,.fzu-rating-btn,.fzu-note-link,.fzu-skip,.fzu-panel__changelog-btn,.fzu-panel__back{transition:none!important}#fzu-panel{transform:none!important}#fzu-trigger:hover,#fzu-trigger:active,.fzu-submit:hover,.fzu-rating-btn:hover,.fzu-rating-btn--hover{transform:none!important}}'
     ].join('');
 
+    /* Styles go in through a constructable stylesheet adopted by the Shadow
+     * Root. CSP style-src governs <style> elements and style attributes, not
+     * CSSOM, so this works under a strict style-src 'self' (no
+     * 'unsafe-inline', no nonce) where a <style> element would be blocked.
+     * Browsers without constructable stylesheets (Safari before 16.4) get a
+     * <style> element instead, which carries data-csp-nonce when one is set. */
+    function applyStyles(root, cssText, nonce) {
+      try {
+        if (typeof CSSStyleSheet === 'function' &&
+            typeof CSSStyleSheet.prototype.replaceSync === 'function' &&
+            'adoptedStyleSheets' in root) {
+          var sheet = new CSSStyleSheet();
+          sheet.replaceSync(cssText);
+          root.adoptedStyleSheets = [sheet];
+          return 'adopted';
+        }
+      } catch (e) {
+        /* Fall through to the <style> element. */
+      }
+      var styleEl = document.createElement('style');
+      styleEl.id = 'fzu-widget-styles';
+      if (nonce) {
+        styleEl.nonce = nonce;
+        styleEl.setAttribute('nonce', nonce);
+      }
+      styleEl.textContent = cssText;
+      root.appendChild(styleEl);
+      return 'element';
+    }
+
     var host = document.createElement('div');
     host.id = 'fzu-widget-host';
     var shadow = host.attachShadow({ mode: 'open' });
 
-    var styleEl = document.createElement('style');
-    styleEl.id = 'fzu-widget-styles';
-    if (config.cspNonce) {
-      styleEl.nonce = config.cspNonce;
-      styleEl.setAttribute('nonce', config.cspNonce);
-    }
-    styleEl.textContent = css;
-    shadow.appendChild(styleEl);
+    applyStyles(shadow, css, config.cspNonce);
 
     /* ── HTML ───────────────────────────────────────────────────── */
     var starSvg  = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
