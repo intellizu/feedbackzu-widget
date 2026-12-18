@@ -12,7 +12,7 @@ const widgetSource = readFileSync(path.join(__dirname, '..', 'widget.js'), 'utf-
  * actually runs it: as the text content of an inline <script> tag, reading
  * its own data-* attributes off that tag (document.currentScript).
  */
-export async function loadWidget({ attrs = {}, fetchImpl, url = 'https://example.com/page' } = {}) {
+export async function loadWidget({ attrs = {}, fetchImpl, url = 'https://example.com/page', setup } = {}) {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', {
     url,
     runScripts: 'dangerously',
@@ -38,6 +38,10 @@ export async function loadWidget({ attrs = {}, fetchImpl, url = 'https://example
       return window.document.body
     },
   })
+
+  // Lets a test change the realm (e.g. install constructable stylesheets,
+  // which jsdom lacks) before widget.js runs.
+  if (setup) setup(window)
 
   const script = window.document.createElement('script')
   for (const [key, value] of Object.entries({ 'data-project-id': 'demo-workspace', ...attrs })) {
@@ -94,4 +98,30 @@ export function withConfig(serverConfig, onOtherCall) {
 export function openNoteState(shadow) {
   shadow.getElementById('fzu-trigger').click()
   shadow.getElementById('fzu-leave-note').click()
+}
+
+/** Installs a minimal constructable-stylesheet implementation (jsdom has
+ * none): CSSStyleSheet with replaceSync, and adoptedStyleSheets on every
+ * ShadowRoot. `failReplace` makes replaceSync throw, as a browser would on
+ * a broken implementation. */
+export function installConstructableStylesheets(window, { failReplace = false } = {}) {
+  class FakeSheet {
+    constructor() {
+      this.cssText = ''
+    }
+    replaceSync(text) {
+      if (failReplace) throw new window.DOMException('replaceSync failed', 'NotAllowedError')
+      this.cssText = String(text)
+    }
+  }
+  window.CSSStyleSheet = FakeSheet
+  Object.defineProperty(window.ShadowRoot.prototype, 'adoptedStyleSheets', {
+    configurable: true,
+    get() {
+      return this.__adopted || []
+    },
+    set(v) {
+      this.__adopted = v
+    },
+  })
 }
