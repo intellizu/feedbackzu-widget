@@ -1,8 +1,8 @@
 /*!
- * Feedbackzu widget v0.5.1
+ * Feedbackzu widget v0.5.2
  * MIT License — https://github.com/intellizu/feedbackzu-widget
  *
- * Embed: <script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.1/widget.js"
+ * Embed: <script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.2/widget.js"
  *                data-project-id="YOUR_ID"
  *                data-position="br"        (br | bl | tr | tl)
  *                data-theme="light"        (light | dark | auto)
@@ -512,7 +512,12 @@
     var safePos      = escapeHtml(config.position);
     var emailPh      = config.emailRequired ? 'Your email (required)' : 'Your email (optional)';
     var emailReqAttr = config.emailRequired ? ' required aria-required="true"' : ' aria-required="false"';
-    var changelogHref = config.portalUrl ? escapeHtml(config.portalUrl + '/changelog') : '';
+    // The portal filters by project with ?project=, so the full-changelog link
+    // opens on this embed's project, matching the in-widget list.
+    var changelogHref = config.portalUrl
+      ? escapeHtml(config.portalUrl + '/changelog' +
+          (config.projectId ? '?project=' + encodeURIComponent(config.projectId) : ''))
+      : '';
 
     var brandIcon = '<img src="' + safeBase + '/images/favicon.svg" alt="" class="fzu-panel__footer-icon" />';
     var poweredBy = 'Powered by <a href="' + safeHomeHref + '" target="_blank" rel="noopener noreferrer" class="fzu-panel__footer-logo">' + brandIcon + '<span>Feedbackzu</span></a>';
@@ -968,8 +973,11 @@
     document.addEventListener('mousedown', onOutsideMouseDown);
 
     /* ── In-widget changelog (best-effort, minimal) ─────────────── */
+    // Each project has its own changelog, so the unread marker is kept per
+    // project: two embeds of one workspace do not clear each other's badge.
     var lastSeenScope = config.portalSlug || config.projectId || 'default';
-    var LAST_SEEN_KEY = 'fzu_last_seen_changelog_' + lastSeenScope;
+    var LAST_SEEN_KEY = 'fzu_last_seen_changelog_' + lastSeenScope +
+      (config.projectId && config.projectId !== lastSeenScope ? '_' + config.projectId : '');
 
     function getLastSeenChangelog() {
       try { return parseInt(window.localStorage.getItem(LAST_SEEN_KEY), 10) || 0; }
@@ -1027,7 +1035,11 @@
     function loadChangelog() {
       // Only fetch when an explicit or server-supplied portal slug is known.
       if (!config.portalSlug || typeof fetch !== 'function') return;
-      fetch(API_BASE + '/portal/' + encodeURIComponent(config.portalSlug) + '/changelog', { method: 'GET' })
+      // Scoped to this embed's project: the server returns that project's
+      // entries plus entries published to all projects.
+      var changelogUrl = API_BASE + '/portal/' + encodeURIComponent(config.portalSlug) + '/changelog' +
+        (config.projectId ? '?project_id=' + encodeURIComponent(config.projectId) : '');
+      fetch(changelogUrl, { method: 'GET' })
         .then(function (res) {
           if (!res.ok) throw new Error('changelog fetch failed: ' + res.status);
           return res.json();
