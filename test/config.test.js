@@ -331,14 +331,84 @@ describe('config resolution, fail-open behavior & changelog scoping', () => {
 
     const fullLink = shadow.getElementById('fzu-changelog-full-link')
     expect(fullLink).not.toBeNull()
-    expect(fullLink.getAttribute('href')).toBe('https://feedback.acme.com/changelog')
+    expect(fullLink.getAttribute('href')).toBe('https://feedback.acme.com/changelog?project=demo-workspace')
     expect(fullLink.getAttribute('rel')).toBe('noopener noreferrer')
 
     // Opening changelog marks it seen under scoped key
     shadow.getElementById('fzu-trigger').click()
     shadow.getElementById('fzu-changelog-open').click()
-    expect(window.localStorage.getItem('fzu_last_seen_changelog_acme')).toBeTruthy()
+    expect(window.localStorage.getItem('fzu_last_seen_changelog_acme_demo-workspace')).toBeTruthy()
+    expect(window.localStorage.getItem('fzu_last_seen_changelog_acme')).toBeNull()
     expect(window.localStorage.getItem('fzu_last_seen_changelog')).toBeNull()
+    expect(shadow.getElementById('fzu-trigger-badge').hidden).toBe(true)
+  })
+})
+
+describe('per-project changelog', () => {
+  const portalConfig = {
+    ...DEFAULT_CONFIG,
+    portal_slug: 'acme',
+    portal_url: 'https://feedback.acme.com',
+  }
+  const entries = [{ title: 'Dark mode', summary: 'Now live', published_at: '2026-06-01T00:00:00Z' }]
+  const changelogHandler = (url) =>
+    String(url).includes('/portal/acme/changelog')
+      ? jsonResponse(entries)
+      : { ok: false, status: 404, json: async () => ({}) }
+
+  it("fetches only the embed's project changelog via ?project_id=", async () => {
+    const { calls } = await loadWidget({
+      attrs: { 'data-project-id': 'proj/mobile app' },
+      fetchImpl: withConfig(portalConfig, changelogHandler),
+    })
+    const changelogCalls = calls.filter((c) => String(c.url).includes('/changelog'))
+    expect(changelogCalls).toHaveLength(1)
+    expect(String(changelogCalls[0].url)).toBe(
+      'https://api.feedbackzu.com/portal/acme/changelog?project_id=proj%2Fmobile%20app',
+    )
+  })
+
+  it('links the full changelog to the same project in the portal', async () => {
+    const { shadow } = await loadWidget({
+      attrs: { 'data-project-id': 'proj-web' },
+      fetchImpl: withConfig(portalConfig, changelogHandler),
+    })
+    expect(shadow.getElementById('fzu-changelog-full-link').getAttribute('href')).toBe(
+      'https://feedback.acme.com/changelog?project=proj-web',
+    )
+  })
+
+  it("keeps the unread badge per project, so one project's embed does not clear another's", async () => {
+    const first = await loadWidget({
+      attrs: { 'data-project-id': 'proj-web' },
+      fetchImpl: withConfig(portalConfig, changelogHandler),
+    })
+    first.shadow.getElementById('fzu-trigger').click()
+    first.shadow.getElementById('fzu-changelog-open').click()
+    expect(first.window.localStorage.getItem('fzu_last_seen_changelog_acme_proj-web')).toBeTruthy()
+    expect(first.window.localStorage.getItem('fzu_last_seen_changelog_acme_proj-ios')).toBeNull()
+
+    // A second project's embed on the same origin still shows its badge even
+    // though the first project's changelog was marked seen.
+    const second = await loadWidget({
+      attrs: { 'data-project-id': 'proj-ios' },
+      fetchImpl: withConfig(portalConfig, changelogHandler),
+      setup: (window) => {
+        window.localStorage.setItem('fzu_last_seen_changelog_acme_proj-web', String(Date.now()))
+      },
+    })
+    expect(second.shadow.getElementById('fzu-trigger-badge').hidden).toBe(false)
+  })
+
+  it('hides the badge when this project was already seen after the latest entry', async () => {
+    const { shadow } = await loadWidget({
+      attrs: { 'data-project-id': 'proj-web' },
+      fetchImpl: withConfig(portalConfig, changelogHandler),
+      setup: (window) => {
+        window.localStorage.setItem('fzu_last_seen_changelog_acme_proj-web', String(Date.parse('2026-07-01T00:00:00Z')))
+      },
+    })
+    expect(shadow.getElementById('fzu-changelog-open').hidden).toBe(false)
     expect(shadow.getElementById('fzu-trigger-badge').hidden).toBe(true)
   })
 })

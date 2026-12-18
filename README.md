@@ -9,19 +9,19 @@ local copy.
 
 ## Status
 
-`widget.js` is at **v0.5.1** in this repo (Shadow DOM isolation, styles via a
+`widget.js` is at **v0.5.2** in this repo (Shadow DOM isolation, styles via a
 constructable stylesheet so a strict `style-src` needs no `'unsafe-inline'`,
 no inline `style` attributes, `DOMContentLoaded` safety for `<head>`
 `async` embeds, `Feedbackzu.destroy()`, query-string stripping by default, and
 server-driven workspace branding / changelog / email requirements). Remember to
-tag and push `v0.5.1` to `intellizu/feedbackzu-widget` (see
-[Releases](#releases)) so jsDelivr resolves the `@v0.5.1` CDN URL below.
+tag and push `v0.5.2` to `intellizu/feedbackzu-widget` (see
+[Releases](#releases)) so jsDelivr resolves the `@v0.5.2` CDN URL below.
 
 ## Embedding
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.1/widget.js"
-        integrity="sha384-81P/7iFtgFQx9Dj4WnPvgZIjuBR0/kbhyiInVL2M/+M+G/UIaOxs6Bn3GWydC5HY"
+<script src="https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v0.5.2/widget.js"
+        integrity="sha384-JX455go8iIvLzpIZRC5o1S75lO28ZB1i5KU0HvOagyZWXupb4X8KsBAxI/fdQHaK"
         crossorigin="anonymous"
         data-project-id="YOUR_PROJECT_ID"
         data-position="br"
@@ -57,12 +57,16 @@ path if a workspace's stored `accent_color` is ever malformed or compromised.
 
 ## In-widget changelog
 
-The widget shows a small "unread" badge on its trigger button when your
-workspace has published changelog entries the visitor hasn't seen yet
-(tracked via a per-workspace `fzu_last_seen_changelog_<slug>` `localStorage`
-timestamp, no account needed), and reveals a bell icon in the panel header only
-when entries are available, linking out to your portal's full changelog page.
-It reads from the existing public `GET /portal/{slug}/changelog` endpoint using
+Changelogs are per project: each project (a platform or product) has its own
+entries, and an entry can also be published to all projects. The widget shows
+its own project's changelog only. It shows a small "unread" badge on its
+trigger button when that project has published entries the visitor hasn't seen
+yet (tracked via a per-project `fzu_last_seen_changelog_<slug>_<project-id>`
+`localStorage` timestamp, no account needed), and reveals a bell icon in the
+panel header only when entries are available, linking out to the portal's
+full changelog filtered to the same project (`<portal>/changelog?project=<id>`).
+It reads from the public `GET /portal/{slug}/changelog?project_id=<data-project-id>`
+endpoint, which returns that project's entries plus all-projects entries, using
 either `data-portal-slug` or the `portal_slug` returned by
 `GET /widget/{id}/config` (skipping the request entirely if neither is present).
 If the request fails for any reason (portal disabled, network error), the
@@ -118,12 +122,12 @@ The widget is published via jsDelivr from tagged versions of this repo:
 https://cdn.jsdelivr.net/gh/intellizu/feedbackzu-widget@v<MAJOR.MINOR.PATCH>/widget.js
 ```
 
-To cut a new release (the next one pending is **v0.5.1** — see
+To cut a new release (the next one pending is **v0.5.2**, see
 [Status](#status)):
 
 ```sh
-git tag v0.5.1
-git push origin v0.5.1
+git tag v0.5.2
+git push origin v0.5.2
 ```
 
 jsDelivr resolves the tag within ~minutes and serves it from a global edge
